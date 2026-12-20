@@ -1,0 +1,44 @@
+{
+  "name": "remdesk-desktop",
+  "productName": "RemDesk",
+  "version": "1.0.1",
+  "description": "RemDesk for Windows: the RemDesk student notebook in its own desktop window.",
+  "author": "RemDesk",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64",
+    "dist:dir": "electron-builder --win dir --x64"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "pe-library": "^1.0.1",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "com.remdesk.desktop",
+    "productName": "RemDesk",
+    "copyright": "RemDesk",
+    "directories": { "output": "release" },
+    "files": ["main.js", "preload.js", "setup.html", "offline.html", "app-config.json", "build/icon.png", "package.json"],
+    "afterPack": "scripts/after-pack.js",
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RemDesk",
+      "artifactName": "RemDesk-Setup-${version}.exe",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

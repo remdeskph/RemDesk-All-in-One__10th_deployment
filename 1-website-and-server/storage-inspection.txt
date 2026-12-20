@@ -1,0 +1,206 @@
+
+  web\app.js:340:
+  web\app.js:341:// ----- device storage (IndexedDB, one database per account) -----
+> web\app.js:342:const idbOpen=()=>new Promise((ok,no)=>{const r=indexedDB.open("passpath-"
++ME.id,1);r.onupgradeneeded=()=>{r.result.createObjectStore("kv");r.result.createObjectStor
+e("files")};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||new Error("This browser 
+blocked storage on this device."))});
+> web\app.js:343:async function idbDo(store,mode,fn){const db=await idbOpen();return new 
+Promise((ok,no)=>{const t=db.transaction(store,mode),r=fn(t.objectStore(store));t.oncomplet
+e=()=>{db.close();ok(r&&r.result)};t.onerror=t.onabort=()=>{db.close();no(t.error||new 
+Error("Storage error."))}})}
+  web\app.js:344:
+  web\app.js:345:// ----- Google Drive (Google Identity Services token flow; no refresh 
+tokens, no server involvement) -----
+  web\app.js:346:function gLoad(){return gLoading||(gLoading=new 
+Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElem
+ent("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=()=>{gLo
+ading=null;no(new Error("Could not load Google sign-in. Check your 
+connection."))};document.head.appendChild(s)}))}
+  web\app.js:347:function gAuth(interactive){
+  web\app.js:492:  showM("storageM",true);
+  web\app.js:493:}
+> web\app.js:494:async function pickStore(to){
+  web\app.js:495:  const msg=$("stMsg");
+  web\app.js:496:  if(!META.ack&&!$("stAck").checked){msg.textContent="Please tick the box 
+to continue.";return}
+  web\app.js:497:  msg.textContent="";const prev=JSON.stringify(META);
+  web\app.js:498:  try{
+  web\app.js:1111:  
+fullTab:()=>chrome.tabs.create({url:chrome.runtime.getURL("index.html")}),
+  web\app.js:1112:  authIn:()=>openAuth("in"),authUp:()=>openAuth("up"),authSwitch:()=>setA
+uthMode(authKind==="up"?"in":"up"),togglePass,logout,closeModal:el=>showM(el.dataset.x,fals
+e),
+> web\app.js:1113:  
+openStorage,pickStore:el=>pickStore(el.dataset.store),connectDrive,reconnect,
+  web\app.js:1114:  newPage,delPage,attach:()=>$("attachIn").click(),openFile:el=>openFile(
+el.dataset.id),removeFile:el=>removeFile(el.dataset.id),openPage:el=>openPage(el.dataset.id
+),
+  web\app.js:1115:  printBook,exportBook,importBook:()=>$("importIn").click(),
+  web\app.js:1116:  shareNote,confirmShare,manageShares,reportShared,closeShared:()=>showM(
+"sharedNoteView",false),loadReports
+  web\app.js:1117:};
+  web\safety.js:127:// ---------- restore points (automatic + manual) ----------
+  web\safety.js:128:const sfHasContent = () => !!(BOOK && (BOOK.pages.length > 1 || 
+BOOK.pages.some(p => p.text || p.files.length || (p.title && p.title !== "My first page")) 
+|| BOOK.lessons.length || BOOK.events.length));
+> web\safety.js:129:async function sfSnaps() { try { return (await sfKvGet("sf:snaps")) || 
+[]; } catch (e) { return []; } }
+> web\safety.js:130:async function sfSnap(kind) {
+  web\safety.js:131:  if (!BOOK || !sfLocalOK()) return null;
+> web\safety.js:132:  const raw = sfClone(BOOK), list = await sfSnaps();
+  web\safety.js:133:  list.push({ id: uid(), at: Date.now(), kind, pages: 
+raw.pages.length, bytes: JSON.stringify(raw).length, data: VT.key ? await sfSealObj(raw) : 
+raw });
+  web\safety.js:134:  const autos = list.filter(s => s.kind === "auto").slice(-7), others 
+= list.filter(s => s.kind !== "auto").slice(-6);
+  web\safety.js:135:  await sfKvSet("sf:snaps", [...autos, ...others].sort((a, b) => a.at 
+- b.at));
+  web\safety.js:136:  META.lastSnap = Date.now(); writeMeta(); return true;
+  web\safety.js:137:}
+> web\safety.js:138:async function sfMaybeSnap() {
+  web\safety.js:139:  if (!sfLocalOK() || !BOOK || !sfHasContent() || Date.now() - 
+(META.lastSnap || 0) < 864e5) return;
+> web\safety.js:140:  META.lastSnap = Date.now(); writeMeta(); try { await sfSnap("auto"); 
+} catch (e) { /* storage full or blocked: the notebook itself is unaffected */ }
+  web\safety.js:141:}
+> web\safety.js:142:async function sfSnapNow() {
+> web\safety.js:143:  const m = $("sfSnapMsg"); if (!sfLocalOK()) { m.textContent = "Turn 
+on safety copies first."; return; }
+> web\safety.js:144:  try { await sfSnap("manual"); m.textContent = "Restore point saved 
+on this device."; sfRender(); } catch (e) { m.textContent = "Could not save a restore 
+point: " + e.message; }
+  web\safety.js:145:}
+  web\safety.js:146:async function sfRestoreSnap(el) {
+> web\safety.js:147:  const m = $("sfSnapMsg"), s = (await sfSnaps()).find(x => x.id === 
+el.dataset.id); if (!s) return;
+  web\safety.js:148:  if (!confirm("Restore your notebook to how it was on " + 
+sfWhen(s.at) + "? Your current notebook is saved as a restore point first, so you can undo 
+this.")) return;
+  web\safety.js:149:  try {
+  web\safety.js:150:    let data = s.data; if (data && data.rdenc) data = await 
+sfOpenEnv(data, "This restore point is encrypted. Type the passphrase it was made with.");
+  web\safety.js:151:    const book = normalizeBook(sfClone(data)); if (!book) throw new 
+Error("This restore point is damaged.");
+> web\safety.js:152:    await sfSnap("before-restore");
+  web\safety.js:153:    const now = Date.now(), keep = new Set(book.pages.map(p => p.id));
+  web\safety.js:154:    BOOK.pages.forEach(p => { if (!keep.has(p.id)) sfGone(p.id, BOOK); 
+});
+  web\safety.js:155:    book.gone = (BOOK.gone || []).filter(g => !keep.has(g.id));
+  web\safety.js:156:    book.pages.forEach(p => { p.updated = now; });   // newest, so 
+other devices accept the restore instead of undoing it
+  web\safety.js:160:  } catch (e) { m.textContent = e.code === "locked" ? e.message : 
+"Could not restore: " + e.message; }
+  web\safety.js:161:}
+> web\safety.js:162:async function sfDelSnap(el) { try { await sfKvSet("sf:snaps", (await 
+sfSnaps()).filter(s => s.id !== el.dataset.id)); } catch (e) { /* ignore */ } sfRender(); }
+  web\safety.js:163:function sfGone(id, book) { const b = book || BOOK; if (!b) return; 
+b.gone = (b.gone || []).filter(g => g.id !== id); b.gone.push({ id, at: Date.now() }); }
+  web\safety.js:164:async function sfToggleLocal() {
+> web\safety.js:165:  const on = $("sfLocalChk").checked, m = $("sfSnapMsg");
+> web\safety.js:166:  if (on) { META.localCopy = true; writeMeta(); try { await 
+sfSnap("auto"); await sfCacheWrite(BOOK, false); SAF.hasCache = true; m.textContent = 
+"Safety copies are on."; } catch (e) { m.textContent = "Could not save on this device: " + 
+e.message; } }
+  web\safety.js:167:  else {
+  web\safety.js:168:    if (!confirm("Delete the restore points and the offline copy kept 
+on this device? Your notebook in Google Drive is not touched.")) { $("sfLocalChk").checked 
+= true; return; }
+  web\safety.js:169:    META.localCopy = false; writeMeta(); try { await 
+sfKvDel("sf:snaps"); await sfKvDel("sf:cache"); } catch (e) { /* ignore */ } SAF.hasCache 
+= false; m.textContent = "Safety copies are off and deleted.";
+  web\safety.js:170:  }
+  web\safety.js:223:function sfAfterSave() {
+  web\safety.js:224:  SAF.lastSync = Date.now(); SAF.pending = false;
+> web\safety.js:225:  try { if (META && META.store === "drive" && META.localCopy) 
+sfCacheWrite(BOOK, false).then(() => { SAF.hasCache = true; }).catch(() => {}); 
+sfMaybeSnap(); sfBanner(); } catch (e) { /* ignore */ }
+  web\safety.js:226:}
+  web\safety.js:227:async function sfSaveFailed(e) {
+  web\safety.js:228:  if (!META || META.store !== "drive" || !sfLocalOK()) return false;
+  web\safety.js:229:  if (!(!navigator.onLine || e instanceof TypeError || /Failed to 
+fetch|NetworkError|Load failed/i.test(e.message || ""))) return false;
+  web\safety.js:232:}
+  web\safety.js:233:function sfAfterLoad() {
+> web\safety.js:234:  try { SAF.lastSync = Date.now(); sfMaybeSnap(); sfRefreshUsage(); 
+sfBanner(); if (SAF.reloadDirty) { SAF.reloadDirty = false; markDirty(); } } catch (e) { 
+/* ignore */ }
+  web\safety.js:235:}
+  web\safety.js:236:function sfReset() { VT.key = null; VT.salt = ""; SAF.seen = ""; 
+SAF.offline = false; SAF.pending = false; SAF.hasCache = false; SAF.lastSync = 0; 
+SAF.revGate.clear(); SAF.warn = ""; SAF.usage = null; sfBanner(); }
+  web\safety.js:237:
+  web\safety.js:238:// ---------- cross-device sync (Google Drive) ----------
+  web\safety.js:297:
+  web\safety.js:298:// ---------- storage monitor ----------
+> web\safety.js:299:function sfAllFiles() {
+  web\safety.js:300:  if (!BOOK) return [];
+  web\safety.js:301:  const out = []; BOOK.pages.forEach(p => out.push(...(p.files || 
+[]))); BOOK.lessons.forEach(l => out.push(...(l.files || [])));
+  web\safety.js:302:  (BOOK.trash || []).forEach(t => { if (t.type === "file") 
+out.push(t.item); else out.push(...((t.item && t.item.files) || [])); });
+  web\safety.js:303:  return out;
+  web\safety.js:308:  try { o.persisted = navigator.storage && navigator.storage.persisted 
+? await navigator.storage.persisted() : null; } catch (e) { o.persisted = null; }
+  web\safety.js:309:  if (META && META.store === "drive" && gTok && Date.now() < gExp) { 
+try { const q = ((await (await 
+gf("https://www.googleapis.com/drive/v3/about?fields=storageQuota")).json()).storageQuota) 
+|| {}; o.drive = { used: +q.usage || 0, quota: +q.limit || 0 }; } catch (e) { /* not 
+allowed or offline */ } }
+> web\safety.js:310:  if (BOOK) { const files = sfAllFiles(); o.book = { bytes: 
+JSON.stringify(BOOK).length, pages: BOOK.pages.length, files: files.length, fileBytes: 
+files.reduce((a, f) => a + (+f.size || 0), 0), biggest: files.slice().sort((a, b) => 
+b.size - a.size).slice(0, 3) }; }
+  web\safety.js:311:  return o;
+  web\safety.js:312:}
+  web\safety.js:313:async function sfRefreshUsage() {
+  web\safety.js:314:  try {
+  web\safety.js:334:// ---------- encryption: turning on and off ----------
+  web\safety.js:335:async function sfReencryptFiles(msg, toEnc) {
+> web\safety.js:336:  const files = sfAllFiles().filter(f => toEnc ? !f.enc : !!f.enc); 
+let i = 0, fail = 0;
+  web\safety.js:337:  for (const f of files) {
+  web\safety.js:338:    i++; msg.textContent = (toEnc ? "Encrypting" : "Decrypting") + " 
+file " + i + " of " + files.length + "…";
+  web\safety.js:339:    try {
+  web\safety.js:340:      const blob = await st().get(f); if (!blob) continue; const old = 
+f.driveId; SAF.plainFiles = !toEnc; let extra;
+  web\safety.js:348:async function sfResealLocal(toEnc) {
+  web\safety.js:349:  try {
+> web\safety.js:350:    const list = await sfSnaps();
+  web\safety.js:351:    for (const s of list) {
+  web\safety.js:352:      if (toEnc && !s.data.rdenc) s.data = await sfSealObj(s.data);
+  web\safety.js:353:      else if (!toEnc && s.data.rdenc && s.data.salt === VT.salt) 
+s.data = await sfOpenWith(VT.key, s.data);
+  web\safety.js:354:    }
+  web\safety.js:395:  $("sfLocalRow").hidden = !drive; $("sfLocalChk").checked = 
+!!META.localCopy;
+  web\safety.js:396:  $("sfBackupInfo").textContent = sfLocalOK() ? "RemDesk keeps a 
+restore point on this device about once a day (the last 7) and whenever you press Back up 
+now. A restore point holds your pages, subjects, lessons, calendar and grades. Attached 
+files stay where they are." : "Turn on safety copies below to keep restore points on this 
+device. You can always download a backup file.";
+> web\safety.js:397:  const box = $("sfSnapList"); box.textContent = "";
+  web\safety.js:398:  if (sfLocalOK()) {
+> web\safety.js:399:    const list = (await sfSnaps()).slice().reverse(); const lab = { 
+auto: "Automatic", manual: "Made by you", "before-restore": "Before a restore" };
+  web\safety.js:400:    if (!list.length) box.appendChild(mkEl("p", "muted", "No restore 
+points yet. The first one is made automatically soon, or press Back up now."));
+  web\safety.js:401:    list.forEach(s => box.appendChild(sfRow(sfWhen(s.at), (lab[s.kind] 
+|| "Restore point") + " · " + s.pages + " page(s) · " + sfFmt(s.bytes) + (s.data && 
+s.data.rdenc ? " · encrypted" : ""), [["Restore", "sfRestoreSnap", s.id], ["Delete", 
+"sfDelSnap", s.id]])));
+  web\safety.js:402:  }
+  web\safety.js:403:  // sync
+  web\safety.js:424:
+  web\safety.js:425:const SF_ACT = {
+> web\safety.js:426:  sfHistory, sfRestoreRev, sfSnapNow, sfRestoreSnap, sfDelSnap, 
+sfToggleLocal, sfSyncNow, sfPersist, sfEncOn, sfEncOff, sfUnlockGo, sfUnlockCancel, 
+sfUnlock,
+  web\safety.js:427:  sfOffline: () => sfOpenOffline(), sfOpenPage: () => { closeModals(); 
+goPage("safety"); }
+  web\safety.js:428:};
+  web\safety.js:429:
+  web\safety.js:430:// ---------- wiring ----------
+
+

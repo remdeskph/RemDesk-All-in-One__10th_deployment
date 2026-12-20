@@ -1,0 +1,12 @@
+{
+  "name": "remdesk-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "RemDesk API: accounts, shared pages, business details (PassPath exam/lesson routes kept, parked)",
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "dev": "node --env-file=.env --watch server.js"
+  },
+  "engines": { "node": ">=20.6" }
+}

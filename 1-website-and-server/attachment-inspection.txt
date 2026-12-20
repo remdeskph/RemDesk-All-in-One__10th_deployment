@@ -1,0 +1,93 @@
+
+  web\app.js:304:    const 
+pre="passpath:"+ME.id+":",sb=JSON.parse(localStorage.getItem(pre+"studybook")||"null");
+> web\app.js:305:    if(sb&&Array.isArray(sb.pages))sb.pages.forEach(p=>b.pages.push({id:ui
+d(),title:String(p.title||""),subjectId:"",text:String(p.text||""),files:[],pinned:false,fa
+v:false,opened:0,created:p.updated||Date.now(),updated:p.updated||Date.now()}));
+  web\app.js:306:    const mk=JSON.parse(localStorage.getItem(pre+"mocks")||"[]");if(Array.
+isArray(mk))b.mocks=mk.filter(r=>r&&typeof r.score==="number").slice(-50);
+  web\app.js:307:    const 
+ss=JSON.parse(localStorage.getItem(pre+"stats")||"{}");if(ss&&typeof 
+ss==="object")b.stats=ss;
+  web\app.js:320:const blankBook=()=>({v:3,updated:Date.now(),subjects:[],profile:{},pages:
+[],lessons:[],events:[],grades:[],trash:[],mocks:[],stats:{},cur:""});
+> web\app.js:321:const newPageObj=title=>({id:uid(),title:title||"",subjectId:"",text:"",hl
+:[],files:[],pinned:false,fav:false,opened:0,created:Date.now(),updated:Date.now()});
+  web\app.js:322:function normalizeBook(b){
+  web\app.js:323:  if(!b||typeof b!=="object")return null;
+  web\app.js:333:    if(sid&&!b.subjects.some(x=>x.id===sid))sid="";
+> web\app.js:334:    return 
+{id:p.id||uid(),title:String(p.title||""),subjectId:sid,text:String(p.text||""),hl:typeof h
+lNorm==="function"?hlNorm(p.hl,String(p.text||"").length):[],files:Array.isArray(p.files)?p
+.files:[],pinned:!!p.pinned,fav:!!p.fav,opened:+p.opened||0,created:p.created||Date.now(),u
+pdated:p.updated||Date.now(),rev:sfNormRev(p.rev)};
+  web\app.js:335:  });
+  web\app.js:336:  b.profile=b.profile&&typeof b.profile==="object"?b.profile:{};
+  web\app.js:607:  if(!BOOK_ACTIVE())return;const p=curPage();
+> web\app.js:608:  saveBlob(new Blob(["RemDesk — "+(p.title||"Untitled")+"\n"+subName(p)+" 
+· "+dt(Date.now())+"\n\n"+p.text+(typeof 
+hlAppendix==="function"?hlAppendix(p):"")+(p.files.length?"\n\nAttached files: 
+"+p.files.map(f=>f.name).join(", "):"")+"\n"],{type:"text/plain;charset=utf-8"}),"remdesk-"
++(p.title||"page").replace(/[^\w\-]+/g,"-").slice(0,40)+"-"+new 
+Date().toISOString().slice(0,10)+".txt");
+  web\app.js:609:}
+  web\app.js:610:function printSheet(build){const 
+a=$("printArea");a.textContent="";build(a);window.print()}
+  web\app.js:618:    BOOK.pages.slice().sort((x,y)=>x.created-y.created).forEach(p=>{const 
+s=mkEl("div","pa-page");s.append(mkEl("h2","",p.title||"Untitled"),mkEl("div","pa-meta",sub
+Name(p)+" · updated "+dt(p.updated)),typeof 
+hlBody==="function"?hlBody(p):mkEl("div","pa-body",p.text));
+> web\app.js:619:      if(p.files.length)s.append(mkEl("div","pa-meta","Attached files: 
+"+p.files.map(f=>f.name).join(", ")));a.appendChild(s)})});
+  web\app.js:620:}
+  web\app.js:621:async function exportBook(){
+  web\app.js:622:  if(!BOOK_ACTIVE())return;
+> web\app.js:623:  const data={app:"RemDesk Notebook",version:2,exported:new Date().toISOSt
+ring(),subjects:BOOK.subjects,profile:BOOK.profile,pages:BOOK.pages.map(p=>({...p,subject:s
+ubName(p),files:p.files.map(f=>({name:f.name,type:f.type,size:f.size}))})),lessons:BOOK.les
+sons.map(l=>({...l,subject:subName(l),files:l.files.map(f=>({name:f.name,type:f.type,size:f
+.size}))})),events:BOOK.events,mocks:BOOK.mocks,stats:BOOK.stats};
+  web\app.js:624:  const out=await sfExportWrap(data);
+  web\app.js:625:  saveBlob(new 
+Blob([JSON.stringify(out,null,2)],{type:"application/json"}),"remdesk-notebook-"+new 
+Date().toISOString().slice(0,10)+".json");
+  web\app.js:636:      if(nm&&nm!=="General"&&nm!=="No subject"){let m=BOOK.subjects.find(x
+=>x.name.toLowerCase()===nm.toLowerCase());if(!m){m={id:uid(),name:nm,color:SUB_COLORS[BOOK
+.subjects.length%SUB_COLORS.length]};BOOK.subjects.push(m)}sid=m.id}
+> web\app.js:637:      BOOK.pages.push({id:uid(),title:String(p.title||"").slice(0,200),sub
+jectId:sid,text:String(p.text||"").slice(0,200000),hl:typeof hlNorm==="function"?hlNorm(p.h
+l,Math.min(String(p.text||"").length,200000)):[],files:[],pinned:!!p.pinned,fav:!!p.fav,ope
+ned:0,created:p.created||Date.now(),updated:Date.now()});n++;
+  web\app.js:638:    });
+  web\app.js:639:    const 
+subId=nm=>{nm=String(nm||"").trim().slice(0,40);if(!nm||nm==="General"||nm==="No 
+subject")return "";let m=BOOK.subjects.find(x=>x.name.toLowerCase()===nm.toLowerCase());if(
+!m){m={id:uid(),name:nm,color:SUB_COLORS[BOOK.subjects.length%SUB_COLORS.length]};BOOK.subj
+ects.push(m)}return m.id};
+> web\app.js:640:    (Array.isArray(d.lessons)?d.lessons:[]).slice(0,300).forEach(l=>{if(l&
+&l.title)BOOK.lessons.push({id:uid(),title:String(l.title).slice(0,150),subjectId:subId(l.s
+ubject),description:String(l.description||"").slice(0,2000),files:[],noteIds:[],pinned:!!l.
+pinned,fav:!!l.fav,opened:0,created:l.created||Date.now(),updated:Date.now()})});
+  web\app.js:641:    (Array.isArray(d.events)?d.events:[]).slice(0,1000).forEach(e=>{if(e&&
+/^\d{4}-\d{2}-\d{2}$/.test(e.date||"")&&e.title)BOOK.events.push({...e,id:uid(),subjectId:"
+"})});
+  web\app.js:642:    normP2(BOOK);if(typeof normGrades==="function")normGrades(BOOK);
+  web\app.js:919:  if(!confirm("Delete the subject “"+x.name+"”?"+(n?" Its "+n+" page(s) 
+are kept and will show as “No subject”.":"")))return;
+> web\app.js:920:  BOOK.pages.forEach(p=>{if(p.subjectId===id)p.subjectId=""});BOOK.lessons
+.forEach(l=>{if(l.subjectId===id)l.subjectId=""});BOOK.events.forEach(e=>{if(e.subjectId===
+id)e.subjectId=""});
+  web\app.js:921:  BOOK.subjects=BOOK.subjects.filter(y=>y!==x);markDirty();renderAll();
+  web\app.js:922:}
+  web\app.js:928:  
+BOOK.subjects.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>{
+> web\app.js:929:    const ps=BOOK.pages.filter(p=>p.subjectId===x.id),ls=BOOK.lessons.filt
+er(l=>l.subjectId===x.id),fl=ps.reduce((a,p)=>a+p.files.length,0)+ls.reduce((a,l)=>a+l.file
+s.length,0);
+  web\app.js:930:    const c=mkEl("div","card 
+sub-card");c.style.setProperty("--ac",x.color);
+  web\app.js:931:    c.append(mkEl("h3","",x.name),mkEl("p","",ps.length+" 
+page"+(ps.length===1?"":"s")+" · "+ls.length+" lesson"+(ls.length===1?"":"s")+" · "+fl+" 
+file"+(fl===1?"":"s")));
+
+

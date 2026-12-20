@@ -1,0 +1,17 @@
+# Cloudflare settings for RemDesk, read by Cloudflare's own build (Workers Builds). You never run Wrangler yourself.
+# Secrets are NOT stored here; add them in the dashboard (see docs/SETUP-CLOUD.md).
+name = "remdesk"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./dist"          # created by the build command: node scripts/build-pages.mjs
+binding = "ASSETS"
+run_worker_first = ["/api/*"]  # API calls reach the code; everything else is the website
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = true

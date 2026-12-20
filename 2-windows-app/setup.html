@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>RemDesk</title>
+<style>
+:root{--bg:#fdf3ea;--text:#1c2340;--muted:#5d6584;--accent:#5446c9;--card:#fff;--line:#e3e7f4;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0e1d;--text:#eef0ff;--muted:#a7afd0;--accent:#8e84f5;--card:#151a30;--line:#2a3050;color-scheme:dark}}
+html,body{height:100%;margin:0}body{display:grid;place-items:center;background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI",system-ui,sans-serif;-webkit-app-region:drag}
+.box{width:min(480px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:28px;padding:34px;box-shadow:0 20px 60px rgba(40,30,120,.18);-webkit-app-region:no-drag}
+h1{margin:0 0 6px;font-size:1.6rem}p{margin:0 0 18px;color:var(--muted)}
+input{width:100%;font:inherit;color:var(--text);background:transparent;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px}
+input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+button{margin-top:14px;width:100%;font:700 1rem inherit;font-family:inherit;color:#fff;background:var(--accent);border:0;border-radius:999px;padding:13px;cursor:pointer}
+.err{min-height:1.4em;margin:10px 0 0;color:#c0264b;font-weight:600;font-size:.92rem}
+</style></head><body><main class="box">
+<h1>Welcome to RemDesk</h1>
+<p>Type the web address of your RemDesk site once. You can change it later from Help, then Change RemDesk address.</p>
+<form id="f"><label for="u" hidden>RemDesk address</label><input id="u" type="url" placeholder="https://your-remdesk-site.com" autocomplete="off" autofocus><div class="err" id="e" role="alert"></div><button type="submit">Open RemDesk</button></form>
+</main><script>
+document.getElementById("f").addEventListener("submit",async function(ev){ev.preventDefault();var e=document.getElementById("e");e.textContent="";
+ try{var r=await window.remdeskDesktop.setUrl(document.getElementById("u").value);if(!r.ok)e.textContent=r.error||"That address did not work."}catch(x){e.textContent="Something went wrong. Please try again."}});
+</script></body></html>

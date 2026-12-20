@@ -1,0 +1,9 @@
+# Never commit secrets or generated/local data
+.env
+backend/.env
+node_modules/
+dist/
+dist-standalone/
+*.local.json
+data*.json
+.DS_Store
